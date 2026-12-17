@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>셀러 AI 비서 · 마진 계산 · 판매글 생성</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#16203a; --muted:#64708a; --line:#e4e8f2;
+    --brand:#2f4cf6; --brand-soft:#eef1ff; --ok:#0e9f6e; --warn:#c2410c; --warn-soft:#fff4ed;
+    --ok-soft:#e9f9f2; --shadow:0 6px 24px rgba(22,32,58,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brand)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 80px}
+  header.top{
+    background:linear-gradient(135deg,#1b2a6b,#2f4cf6 60%,#4f7bff);
+    color:#fff;padding:26px 0 22px;margin-bottom:18px;
+  }
+  header.top .wrap{padding-bottom:0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .logo{font-size:22px;font-weight:800;letter-spacing:-.4px;margin:0}
+  .logo span{opacity:.75;font-weight:500;font-size:13px;margin-left:8px;letter-spacing:0}
+  .hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;
+    display:inline-flex;gap:6px;align-items:center;cursor:pointer;
+  }
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:#7dffc4}
+  .pill.template .dot{background:#ffd166}
+  nav.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 16px}
+  nav.tabs button{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;
+    white-space:nowrap;transition:.15s;
+  }
+  nav.tabs button:hover{border-color:#c9d2ea;color:var(--ink)}
+  nav.tabs button.active{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:var(--shadow)}
+  .panel{display:none;animation:fade .18s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .card + .card{margin-top:16px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media(max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+  label.f{display:block;font-size:12.5px;font-weight:700;color:#4a5573;margin-bottom:5px}
+  label.f small{font-weight:500;color:var(--muted)}
+  input[type=text],input[type=number],input[type=password],select,textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    font-size:14px;font-family:inherit;color:var(--ink);background:#fff;transition:.15s;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,76,246,.12)}
+  textarea{resize:vertical;min-height:84px;line-height:1.55}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .btn{
+    border:0;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:800;
+    background:var(--brand);color:#fff;cursor:pointer;transition:.15s;font-family:inherit;
+  }
+  .btn:hover{filter:brightness(1.06)}
+  .btn:disabled{opacity:.5;cursor:default;filter:none}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:#c9d2ea;background:#fafbff}
+  .btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .right{margin-left:auto}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+  .chips button{
+    border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;
+    font-size:12px;font-weight:700;color:#4a5573;cursor:pointer;font-family:inherit;
+  }
+  .chips button.on{background:var(--brand-soft);border-color:#c3ccff;color:var(--brand)}
+  .bigprice{font-size:34px;font-weight:900;letter-spacing:-1px;margin:2px 0 2px;color:var(--brand)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .stat{background:#f8f9fe;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:600}
+  .stat .v{font-size:18px;font-weight:800;letter-spacing:-.4px;margin-top:2px}
+  .stat .v.ok{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:700;font-size:12.5px}
+  .note{background:var(--brand-soft);border:1px solid #dbe1ff;color:#2b3a7a;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
+  .note.warn{background:var(--warn-soft);border-color:#ffd9c2;color:#8a3b12}
+  .note.ok{background:var(--ok-soft);border-color:#c5efdd;color:#0a6b4a}
+  .empty{border:1px dashed #ccd4e8;border-radius:14px;padding:28px 18px;text-align:center;color:var(--muted);font-size:13.5px}
+  .ch-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:#fff}
+  .ch-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .ch-name{font-weight:800;font-size:14.5px}
+  .badge{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef1ff;color:var(--brand)}
+  .badge.safe{background:var(--ok-soft);color:#0a6b4a}
+  .badge.warn{background:var(--warn-soft);color:#8a3b12}
+  .fieldrow{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px}
+  .fieldrow .lab{font-size:11.5px;font-weight:800;color:var(--muted);width:34px;padding-top:8px;flex:none}
+  .fieldrow .val{
+    flex:1;background:#fafbff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+    font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto;
+  }
+  .ch-body{
+    background:#fafbff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+    font-size:13.5px;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;
+  }
+  .findings{margin-top:10px;font-size:12.5px}
+  .findings summary{cursor:pointer;color:var(--warn);font-weight:700}
+  .find-list{margin:6px 0 0;padding-left:18px;color:#5b6580}
+  .find-list li{margin:3px 0}
+  .tips{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#16203a;color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;
+    font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.22)
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#4a5573}
+  .switch input{width:18px;height:18px;accent-color:var(--brand)}
+  .tabinner{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tabinner button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:700;color:#4a5573;cursor:pointer;font-family:inherit}
+  .tabinner button.on{background:#16203a;color:#fff;border-color:#16203a}
+  .mono{font-variant-numeric:tabular-nums}
+  footer.foot{color:var(--muted);font-size:12px;text-align:center;padding:24px 0 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <p class="logo">셀러 AI 비서 <span>마진 계산 · 판매글 · 매장 홍보</span></p>
+    </div>
+    <div class="hdr-right">
+      <span class="pill template" id="aiPill" title="설정에서 API 키를 넣으면 AI가 더 자연스럽게 씁니다"><span class="dot"></span><span id="aiPillText">템플릿 모드</span></span>
+      <button class="pill" id="openSettings" style="border:1px solid rgba(255,255,255,.35)">⚙ 설정</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 마진·판매가 계산기</button>
+    <button data-tab="gen">② 판매글 4종 생성</button>
+    <button data-tab="promo">③ 매장 홍보 Q&amp;A</button>
+    <button data-tab="filter">④ 금지어 검사</button>
+    <button data-tab="settings">⚙ 설정·AI 연결</button>
+  </nav>
+
+  <!-- ============ ① 마진 계산기 ============ -->
+  <section class="panel active" id="tab-calc">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h2>마진·판매가 계산기</h2>
+          <p class="sub">공급가와 목표 마진율을 넣으면 <b>100원 단위 판매가·순수익·손익분기</b>를 바로 계산합니다.</p>
+
+          <div class="grid2">
+            <div>
+              <label class="f" for="c_supply">공급가 <small>(원)</small></label>
+              <input type="number" id="c_supply" value="12400" min="0" step="100" />
+            </div>
+            <div>
+              <label class="f" for="c_shipping">내가 부담하는 배송비 <small>(원)</small></label>
+              <input type="number" id="c_shipping" value="3000" min="0" step="100" />
+            </div>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div>
+              <label class="f" for="c_extra">포장·부자재비 <small>(원)</small></label>
+              <input type="number" id="c_extra" value="500" min="0" step="100" />
+            </div>
+            <div>
+              <label class="f" for="c_margin">목표 마진율 <small>(판매가 대비 %)</small></label>
+              <input type="number" id="c_margin" value="40" min="0" max="90" step="1" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label class="f">마켓 수수료율 <small>(%) — 참고값, 계약 요율로 바꿔 주세요</small></label>
+            <div class="chips" id="feeChips"></div>
+            <input type="number" id="c_fee" value="0" min="0" max="90" step="0.01" />
+            <p class="hint" id="feeNote">당근·밴드는 0%입니다.</p>
+          </div>
+
+          <div class="grid3" style="margin-top:12px">
+            <div>
+              <label class="f" for="c_unit">단위</label>
+              <select id="c_unit"><option value="100">100원</option><option value="500">500원</option><option value="1000">1,000원</option><option value="10">10원</option></select>
+            </div>
+            <div>
+              <label class="f" for="c_round">끝수 처리</label>
+              <select id="c_round"><option value="up">올림</option><option value="down">내림</option><option value="near">반올림</option></select>
+            </div>
+            <div style="display:flex;align-items:flex-end;padding-bottom:10px">
+              <label class="switch"><input type="checkbox" id="c_vat" /> 과세(부가세 10%)</label>
+            </div>
+          </div>
+          <p class="hint">농산물·면세 상품은 체크를 끄세요. 체크하면 판매가에 포함된 부가세를 순수익에서 뺍니다.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2 style="font-size:15px;color:var(--muted)">권장 판매가</h2>
+          <div class="bigprice mono" id="r_price">-</div>
+          <p class="hint" id="r_price_sub" style="margin:0"></p>
+          <div class="stats">
+            <div class="stat"><div class="k">예상 순수익</div><div class="v ok mono" id="r_net">-</div></div>
+            <div class="stat"><div class="k">실제 마진율</div><div class="v mono" id="r_margin">-</div></div>
+            <div class="stat"><div class="k">수수료</div><div class="v mono" id="r_fee">-</div></div>
+            <div class="stat"><div class="k">손익분기 가격</div><div class="v mono" id="r_be">-</div></div>
+          </div>
+          <div class="row" style="font-size:13px;color:var(--muted)">
+            <span>총 원가 <b id="r_cost" class="mono">-</b></span>
+            <span>·</span>
+            <span>공급가 대비 마크업 <b id="r_markup" class="mono">-</b></span>
+          </div>
+          <div id="r_msgs"></div>
+          <div class="note">이 가격을 <b>② 판매글 생성</b>의 ‘가격’에 넣으면 4개 채널 문구가 같은 가격으로 나옵니다.</div>
+        </div>
+
+        <div class="card">
+          <h3>마진율별 비교</h3>
+          <table id="r_scen">
+            <thead><tr><th>목표 마진</th><th>판매가</th><th>순수익</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ② 판매글 생성 ============ -->
+  <section class="panel" id="tab-gen">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h2>상품 정보 입력</h2>
+          <p class="sub">한 번만 입력하면 당근·스마트스토어·밴드·X·블로그 문구가 한꺼번에 나옵니다.</p>
+          <div class="chips" id="genExamples"></div>
+          <div>
+            <label class="f" for="g_name">상품명 <small>(필수)</small></label>
+            <input type="text" id="g_name" placeholder="예: [경기 여주] 완숙토마토 3kg 산지직송" />
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="g_origin">원산지</label><input type="text" id="g_origin" placeholder="경기 여주" /></div>
+            <div><label class="f" for="g_options">옵션·구성</label><input type="text" id="g_options" placeholder="3kg / 5kg" /></div>
+          </div>
+          <div class="grid3" style="margin-top:12px">
+            <div><label class="f" for="g_price">판매가 <small>(원)</small></label><input type="text" id="g_price" placeholder="18600" /></div>
+            <div><label class="f" for="g_quantity">수량·한정</label><input type="text" id="g_quantity" placeholder="50박스" /></div>
+            <div>
+              <label class="f" for="g_category">카테고리</label>
+              <select id="g_category"></select>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <label class="f" for="g_features">특징 <small>(줄바꿈 또는 쉼표로 구분 · 최대 5개 사용)</small></label>
+            <textarea id="g_features" placeholder="완숙 상태로 수확해 바로 보냅니다&#10;당도 선별 후 개별 포장&#10;새벽 수확 후 당일 출고"></textarea>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="g_shipping">배송 문구</label><input type="text" id="g_shipping" placeholder="무료배송 (제주·도서산간 4,000원 별도)" /></div>
+            <div><label class="f" for="g_keywords">키워드 <small>(쉼표 구분)</small></label><input type="text" id="g_keywords" placeholder="완숙토마토, 산지직송, 여주토마토" /></div>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="g_brand">가게·브랜드명</label><input type="text" id="g_brand" placeholder="모아픽" /></div>
+            <div><label class="f" for="g_pickup">픽업 장소 <small>(당근용)</small></label><input type="text" id="g_pickup" placeholder="○○동 근처 / 택배 발송" /></div>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="g_band_time">밴드 예약 오픈 시각</label><input type="text" id="g_band_time" placeholder="오늘 저녁 8시" /></div>
+            <div><label class="f" for="g_link">링크 <small>(X·블로그용)</small></label><input type="text" id="g_link" placeholder="https://..." /></div>
+          </div>
+          <div style="margin-top:12px">
+            <label class="f" for="g_banned">이번 상품에서 특히 피할 단어 <small>(쉼표 구분 · 선택)</small></label>
+            <input type="text" id="g_banned" placeholder="예: 특가, 마지막" />
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn" id="g_run">판매글 4종 생성</button>
+            <button class="btn ghost" id="g_reset">입력 지우기</button>
+            <label class="switch right"><input type="checkbox" id="g_use_ai" checked /> AI 사용</label>
+          </div>
+          <p class="hint">AI 사용을 끄면 내장 템플릿으로만 만듭니다. AI가 실패해도 템플릿 결과가 나옵니다.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" id="g_result_card">
+          <div class="row" style="margin-bottom:6px">
+            <h2 style="margin:0">생성 결과</h2>
+            <div class="right row">
+              <span class="badge" id="g_mode">대기 중</span>
+              <button class="btn sm ghost" id="g_export">MD로 저장</button>
+            </div>
+          </div>
+          <div id="g_warn"></div>
+          <div id="g_result"><div class="empty">상품 정보를 입력하고 <b>판매글 4종 생성</b>을 누르면 채널별 문구가 여기에 나옵니다.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ 매장 홍보 ============ -->
+  <section class="panel" id="tab-promo">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h2>매장·업종 정보</h2>
+          <p class="sub">폰매장·식당·미용실도 제재 걱정 없는 Q&amp;A형 홍보글이 나옵니다.</p>
+          <div class="grid2">
+            <div><label class="f" for="p_shop">매장명 <small>(필수)</small></label><input type="text" id="p_shop" placeholder="예: 별빛모바일 ○○점" /></div>
+            <div><label class="f" for="p_industry">업종</label><select id="p_industry"></select></div>
+          </div>
+          <div style="margin-top:12px">
+            <label class="f" for="p_strengths">강점 <small>(줄바꿈·쉼표 구분)</small></label>
+            <textarea id="p_strengths" placeholder="기기변경 상담을 30분 이상 꼼꼼히 해 드립니다&#10;보상판매 금액을 매장에서 바로 확인"></textarea>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="p_location">위치</label><input type="text" id="p_location" placeholder="○○역 2번 출구 앞" /></div>
+            <div><label class="f" for="p_hours">영업시간</label><input type="text" id="p_hours" placeholder="평일 10:00~20:00, 일요일 휴무" /></div>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="p_parking">주차</label><input type="text" id="p_parking" placeholder="건물 뒤편 2시간 무료" /></div>
+            <div><label class="f" for="p_contact">문의 채널</label><input type="text" id="p_contact" placeholder="채널 메시지 / 매장 전화" /></div>
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn" id="p_run">홍보 문구 생성</button>
+            <label class="switch"><input type="checkbox" id="p_ad" checked /> 광고 표기 포함</label>
+            <label class="switch right"><input type="checkbox" id="p_use_ai" checked /> AI 사용</label>
+          </div>
+          <p class="hint">‘광고 표기 포함’을 켜면 문구 첫 줄에 (광고)가 붙습니다. 체험·후기형 글에는 꼭 필요합니다.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="row" style="margin-bottom:6px">
+            <h2 style="margin:0">홍보 문구</h2>
+            <div class="right row">
+              <span class="badge" id="p_mode">대기 중</span>
+              <button class="btn sm ghost" id="p_export">MD로 저장</button>
+            </div>
+          </div>
+          <div id="p_warn"></div>
+          <div id="p_result"><div class="empty">매장 정보를 넣고 <b>홍보 문구 생성</b>을 누르면 Q&amp;A 5개, 후기형 예시, 정보형 소식이 나옵니다.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ④ 금지어 검사 ============ -->
+  <section class="panel" id="tab-filter">
+    <div class="cols">
+      <div class="card">
+        <h2>금지어 검사 · 안전 표현 치환</h2>
+        <p class="sub">이미 쓴 글을 붙여 넣으면 문제 표현을 찾아 안전한 말로 바꿔 줍니다.</p>
+        <label class="f" for="f_text">검사할 글</label>
+        <textarea id="f_text" style="min-height:220px" placeholder="예: 국내 1위 최저가! 무농약 토마토 100% 만족 보장!&#10;010-1234-5678로 문의 주세요"></textarea>
+        <div class="row" style="margin-top:12px">
+          <select id="f_channel" style="max-width:220px">
+            <option value="none">채널 선택 안 함</option>
+            <option value="daangn">당근 비즈프로필</option>
+            <option value="band">네이버 밴드</option>
+          </select>
+          <button class="btn" id="f_run">검사하고 치환</button>
+          <button class="btn ghost" id="f_copy">결과 복사</button>
+        </div>
+        <p class="hint">당근·밴드를 고르면 외부 링크와 전화번호도 함께 정리합니다.</p>
+      </div>
+      <div class="card">
+        <h2>검사 결과</h2>
+        <div id="f_result"><div class="empty">검사할 글을 붙여 넣고 버튼을 눌러 주세요.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ⑤ 설정 ============ -->
+  <section class="panel" id="tab-settings">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h2>AI 연결 (선택)</h2>
+          <p class="sub">키가 없어도 모든 기능이 동작합니다. 키를 넣으면 문장이 더 자연스러워집니다.</p>
+          <label class="f" for="s_provider">AI 제공자</label>
+          <select id="s_provider">
+            <option value="none">사용 안 함 — 내장 템플릿</option>
+            <option value="openai">OpenAI (GPT)</option>
+            <option value="gemini">Google Gemini</option>
+          </select>
+          <div id="s_ai_fields" style="display:none">
+            <div class="grid2" style="margin-top:12px">
+              <div>
+                <label class="f" for="s_model">모델</label>
+                <input type="text" id="s_model" list="modelList" placeholder="gpt-4o-mini" />
+                <datalist id="modelList"></datalist>
+              </div>
+              <div>
+                <label class="f" for="s_key">API 키 <small>(이 PC에만 저장)</small></label>
+                <input type="password" id="s_key" autocomplete="off" placeholder="sk-..." />
+              </div>
+            </div>
+            <p class="hint" id="s_key_hint"></p>
+            <div class="row" style="margin-top:6px">
+              <span class="badge" id="s_key_state">키 없음</span>
+              <button class="btn sm ghost" id="s_clear_key">키 삭제</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn" id="s_save">저장</button>
+            <button class="btn ghost" id="s_test">연결 테스트</button>
+          </div>
+          <div id="s_test_out" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card">
+          <h2>내 가게 정보 (자동 입력)</h2>
+          <p class="sub">여기에 저장해 두면 판매글·홍보글에 기본값으로 들어갑니다.</p>
+          <div class="grid2">
+            <div><label class="f" for="s_brand_name">가게·브랜드명</label><input type="text" id="s_brand_name" /></div>
+            <div><label class="f" for="s_brand_contact">문의 채널</label><input type="text" id="s_brand_contact" placeholder="채널 메시지" /></div>
+          </div>
+          <div style="margin-top:12px"><label class="f" for="s_brand_link">대표 링크</label><input type="text" id="s_brand_link" placeholder="https://..." /></div>
+          <div style="margin-top:12px"><label class="f" for="s_brand_shipping">기본 배송 문구</label><input type="text" id="s_brand_shipping" /></div>
+          <div style="margin-top:12px">
+            <label class="f" for="s_banned">항상 피할 단어 <small>(쉼표 구분)</small></label>
+            <input type="text" id="s_banned" placeholder="예: 특가, 마지막, 완판" />
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn ghost" id="s_save_brand">가게 정보 저장</button></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>이 프로그램 정보</h2>
+          <table>
+            <tbody>
+              <tr><td>버전</td><td id="i_version">-</td></tr>
+              <tr><td>파이썬</td><td id="i_python">-</td></tr>
+              <tr><td>실행 환경</td><td id="i_platform">-</td></tr>
+              <tr><td>AI 상태</td><td id="i_ai">-</td></tr>
+              <tr><td>설정 파일</td><td id="i_config" style="word-break:break-all;font-size:12px">-</td></tr>
+            </tbody>
+          </table>
+          <div class="note" style="margin-top:14px">
+            <b>수익화 방법 3가지</b><br />
+            1. 월 구독 SaaS — 셀러·소상공인에게 계정당 월 1~3만원<br />
+            2. 크몽·숨고 납품 — “판매글 자동화 세팅” 외주 15~50만원<br />
+            3. 소상공인 세팅 대행 — 매장 1곳당 30~70만원 + 월 유지비<br />
+            <span class="hint">README.md에 실행법과 판매 문구 예시가 정리되어 있습니다.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">셀러 AI 비서 · 모든 데이터는 이 PC에만 저장됩니다 · 외부로 전송되는 것은 AI 제공자 호출뿐입니다</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const config = { fees: [], industries: [], categories: [], providers: {}, custom_banned: [], brand: {} };
+  let lastGen = null, lastPromo = null, lastFilterText = "";
+
+  /* ---------- utils ---------- */
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
+  let toastTimer = null;
+  function toast(msg){
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+  async function api(path, body){
+    const res = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: {"Content-Type": "application/json"},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    let data;
+    try { data = await res.json(); } catch(e){ throw new Error("서버 응답을 읽지 못했습니다 (HTTP " + res.status + ")"); }
+    if (!res.ok && data && data.error) { const err = new Error(data.error); err.data = data; throw err; }
+    return data;
+  }
+  function copy(text, label){
+    if (!text) return;
+    const done = () => toast((label || "복사") + " 완료!");
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+    } else fallback();
+    function fallback(){
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ toast("복사 실패 — 직접 선택해 주세요"); }
+      document.body.removeChild(ta);
+    }
+  }
+  function won(n){
+    const v = Number(n);
+    if (!isFinite(v)) return "-";
+    return v.toLocaleString("ko-KR") + "원";
+  }
+  function debounce(fn, ms){
+    let t; return function(){ clearTimeout(t); t = setTimeout(() => fn.apply(null, arguments), ms); };
+  }
+
+  /* ---------- tabs ---------- */
+  function showTab(name){
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+    if (name === "settings") loadConfig();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  $("openSettings").addEventListener("click", () => showTab("settings"));
+
+  /* ================= ① 계산기 ================= */
+  function bindCalc(){
+    const ids = ["c_supply","c_shipping","c_extra","c_margin","c_fee","c_unit","c_round","c_vat"];
+    ids.forEach(id => $(id).addEventListener("input", debounce(calc, 180)));
+    calc();
+  }
+  async function calc(){
+    const payload = {
+      supply: $("c_supply").value,
+      shipping: $("c_shipping").value,
+      extra: $("c_extra").value,
+      margin: $("c_margin").value,
+      fee: $("c_fee").value,
+      unit: $("c_unit").value,
+      round: $("c_round").value,
+      vat: $("c_vat").checked
+    };
+    try {
+      const r = await api("/api/calc", payload);
+      if (!r.ok){ $("r_price").textContent = "-"; $("r_msgs").innerHTML = '<div class="note warn">' + esc(r.error || "계산할 수 없습니다") + '</div>'; return; }
+      $("r_price").textContent = won(r.price);
+      $("r_price_sub").textContent = "원 단위 계산값 " + won(r.price_raw) + " → " + r.unit + "원 " + r.round_mode;
+      $("r_net").textContent = won(r.net);
+      $("r_net").style.color = r.net > 0 ? "var(--ok)" : "var(--warn)";
+      $("r_margin").textContent = r.margin_actual + "%";
+      $("r_fee").textContent = won(r.fee_amount);
+      $("r_be").textContent = won(r.breakeven);
+      $("r_cost").textContent = won(r.cost);
+      $("r_markup").textContent = r.markup_actual + "%";
+      $("r_msgs").innerHTML = (r.messages || []).map(m =>
+        '<div class="note ' + (m.level === "warn" ? "warn" : "") + '">' + esc(m.text) + '</div>').join("");
+      $("r_scen").querySelector("tbody").innerHTML = (r.scenarios || []).map(s =>
+        '<tr><td>' + s.margin + '%</td><td class="mono">' + esc(s.price_text) + '</td><td class="mono">' + esc(s.net_text) + '</td></tr>').join("");
+    } catch(e){
+      $("r_msgs").innerHTML = '<div class="note warn">' + esc(e.message) + '</div>';
+    }
+  }
+  function fillFeeChips(){
+    const box = $("feeChips");
+    box.innerHTML = "";
+    config.fees.forEach((f, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = f.name + (f.fee ? " " + f.fee + "%" : " 0%");
+      b.title = f.note || "";
+      b.addEventListener("click", () => {
+        $("c_fee").value = f.fee;
+        $("feeNote").textContent = f.name + " — " + (f.note || "");
+        box.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+        b.classList.add("on");
+        calc();
+      });
+      if (f.id === "daangn") b.classList.add("on");
+      box.appendChild(b);
+    });
+  }
+
+  /* ================= ② 판매글 생성 ================= */
+  const GEN_FIELDS = ["g_name","g_origin","g_options","g_price","g_quantity","g_features","g_shipping","g_keywords","g_brand","g_pickup","g_band_time","g_link","g_banned","g_category"];
+  function saveGenDraft(){
+    const d = {};
+    GEN_FIELDS.forEach(id => d[id] = $(id).value);
+    try { localStorage.setItem("sellerai_draft", JSON.stringify(d)); } catch(e){}
+  }
+  function loadGenDraft(){
+    try {
+      const d = JSON.parse(localStorage.getItem("sellerai_draft") || "null");
+      if (!d) return;
+      GEN_FIELDS.forEach(id => { if (d[id] != null && $(id)) $(id).value = d[id]; });
+    } catch(e){}
+  }
+  function genPayload(){
+    return {
+      name: $("g_name").value.trim(),
+      origin: $("g_origin").value.trim(),
+      options: $("g_options").value.trim(),
+      price: $("g_price").value.trim(),
+      quantity: $("g_quantity").value.trim(),
+      features: $("g_features").value,
+      shipping: $("g_shipping").value.trim(),
+      keywords: $("g_keywords").value.trim(),
+      brand: $("g_brand").value.trim(),
+      pickup: $("g_pickup").value.trim(),
+      band_time: $("g_band_time").value.trim(),
+      link: $("g_link").value.trim(),
+      category: $("g_category").value,
+      custom_banned: $("g_banned").value,
+      use_ai: $("g_use_ai").checked
+    };
+  }
+  function findingsHtml(item){
+    const fs = item.findings || [];
+    if (!fs.length) return "";
+    const li = fs.map(f => '<li><b>' + esc(f.word) + '</b> → ' + esc(f.replaced_with || "직접 확인") +
+      ' <span style="color:#94a0ba">(' + esc(f.reason) + ')</span></li>').join("");
+    return '<details class="findings"><summary>⚠ 바꾼 표현 ' + fs.length + '건 보기</summary><ul class="find-list">' + li + '</ul></details>';
+  }
+  function channelCard(ch, idx){
+    const copyAll = [ch.title ? ch.title : "", ch.title ? "" : "", ch.body].join("\n").trim();
+    const limitBadge = ch.limit ? '<span class="badge ' + ((ch.weighted || ch.chars) > ch.limit ? "warn" : "safe") + '">' + (ch.weighted || ch.chars) + "/" + ch.limit + '자(X 기준)</span>' : '<span class="badge">' + ch.chars + '자</span>';
+    return '' +
+      '<div class="ch-card">' +
+        '<div class="ch-head">' +
+          '<span class="ch-name">' + ch.icon + ' ' + esc(ch.label) + '</span>' + limitBadge +
+          '<div class="row right">' +
+            '<button class="btn sm ghost" data-copyall="' + idx + '">제목+본문 복사</button>' +
+          '</div>' +
+        '</div>' +
+        (ch.title ? '<div class="fieldrow"><span class="lab">제목</span><div class="val">' + esc(ch.title) + '</div>' +
+          '<button class="btn sm ghost" data-copytitle="' + idx + '">복사</button></div>' : '') +
+        '<div class="ch-body">' + esc(ch.body) + '</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm" data-copybody="' + idx + '">본문 복사</button>' +
+          (ch.ai ? '<span class="badge safe">AI 생성</span>' : '') + '</div>' +
+        findingsHtml(ch) +
+        ((ch.notes || []).length ? '<ul class="tips">' + ch.notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>' : '') +
+        ((ch.warnings || []).length ? '<div class="note warn" style="font-size:12.5px">' + ch.warnings.map(esc).join("<br>") + '</div>' : '') +
+      '</div>';
+  }
+  async function runGenerate(){
+    const btn = $("g_run");
+    const payload = genPayload();
+    if (!payload.name){ toast("상품명을 입력해 주세요"); $("g_name").focus(); return; }
+    btn.disabled = true; btn.innerHTML = '<span class="loading"></span>생성 중';
+    saveGenDraft();
+    try {
+      const r = await api("/api/generate", payload);
+      lastGen = r;
+      $("g_mode").textContent = r.mode === "ai" ? "AI + 필터" : "템플릿 + 필터";
+      $("g_mode").className = "badge " + (r.mode === "ai" ? "safe" : "");
+      $("g_warn").innerHTML = r.ai_warning ? '<div class="note warn">' + esc(r.ai_warning) + '</div>' : '';
+      $("g_result").innerHTML = r.channels.map(channelCard).join("");
+      bindCopyButtons($("g_result"));
+      toast("4개 채널 문구를 만들었습니다");
+    } catch(e){
+      $("g_result").innerHTML = '<div class="note warn">' + esc(e.message) + '</div>';
+    } finally {
+      btn.disabled = false; btn.textContent = "판매글 4종 생성";
+    }
+  }
+  function bindCopyButtons(root){
+    root.querySelectorAll("[data-copybody]").forEach(b => b.addEventListener("click", () => {
+      const ch = lastGen.channels[Number(b.dataset.copybody)];
+      copy(ch.body, ch.label + " 본문");
+    }));
+    root.querySelectorAll("[data-copytitle]").forEach(b => b.addEventListener("click", () => {
+      const ch = lastGen.channels[Number(b.dataset.copytitle)];
+      copy(ch.title, ch.label + " 제목");
+    }));
+    root.querySelectorAll("[data-copyall]").forEach(b => b.addEventListener("click", () => {
+      const ch = lastGen.channels[Number(b.dataset.copyall)];
+      copy((ch.title ? ch.title + "\n\n" : "") + ch.body, "제목+본문");
+    }));
+  }
+
+  /* ================= ③ 매장 홍보 ================= */
+  function promoPayload(){
+    return {
+      shop: $("p_shop").value.trim(),
+      industry: $("p_industry").value,
+      strengths: $("p_strengths").value,
+      location: $("p_location").value.trim(),
+      hours: $("p_hours").value.trim(),
+      parking: $("p_parking").value.trim(),
+      contact: $("p_contact").value.trim(),
+      ad_label: $("p_ad").checked,
+      use_ai: $("p_use_ai").checked
+    };
+  }
+  async function runPromo(){
+    const btn = $("p_run");
+    const payload = promoPayload();
+    if (!payload.shop){ toast("매장명을 입력해 주세요"); $("p_shop").focus(); return; }
+    btn.disabled = true; btn.innerHTML = '<span class="loading"></span>생성 중';
+    try {
+      const r = await api("/api/promo", payload);
+      lastPromo = r;
+      $("p_mode").textContent = r.mode === "ai" ? "AI + 필터" : "템플릿 + 필터";
+      $("p_mode").className = "badge " + (r.mode === "ai" ? "safe" : "");
+      $("p_warn").innerHTML = (r.ai_warning ? '<div class="note warn">' + esc(r.ai_warning) + '</div>' : '') +
+        ((r.warnings || []).length ? '<div class="note">' + r.warnings.map(esc).join("<br>") + '</div>' : '');
+      $("p_result").innerHTML = r.blocks.map((b, i) => {
+        return '<div class="ch-card">' +
+          '<div class="ch-head"><span class="ch-name">' + esc(b.label) + '</span><span class="badge">' + b.chars + '자</span>' +
+          '<div class="row right"><button class="btn sm" data-pcopy="' + i + '">복사</button></div></div>' +
+          '<div class="ch-body">' + esc(b.body) + '</div>' +
+          findingsHtml(b) +
+          ((b.notes || []).length ? '<ul class="tips">' + b.notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>' : '') +
+        '</div>';
+      }).join("");
+      $("p_result").querySelectorAll("[data-pcopy]").forEach(b => b.addEventListener("click", () => {
+        const blk = lastPromo.blocks[Number(b.dataset.pcopy)];
+        copy(blk.body, blk.label);
+      }));
+      toast("홍보 문구를 만들었습니다");
+    } catch(e){
+      $("p_result").innerHTML = '<div class="note warn">' + esc(e.message) + '</div>';
+    } finally {
+      btn.disabled = false; btn.textContent = "홍보 문구 생성";
+    }
+  }
+
+  /* ================= ④ 금지어 검사 ================= */
+  async function runFilter(){
+    const text = $("f_text").value;
+    if (!text.trim()){ toast("검사할 글을 붙여 넣어 주세요"); return; }
+    try {
+      const r = await api("/api/filter", {
+        text: text, channel: $("f_channel").value,
+        custom_banned: (config.custom_banned || []).join(","), apply_fix: true
+      });
+      lastFilterText = r.text;
+      const rows = (r.findings || []).map(f => '<tr><td>' + esc(f.word) + '</td><td>' + esc(f.replaced_with || "직접 확인") + '</td><td>' + f.count + '회</td></tr>').join("");
+      $("f_result").innerHTML =
+        '<div class="row" style="margin-bottom:10px"><span class="badge warn">금지 ' + r.block_count + '건</span>' +
+        '<span class="badge">주의 ' + r.caution_count + '건</span><span class="badge">' + r.stats.chars + '자</span></div>' +
+        (rows ? '<table><thead><tr><th>잡힌 표현</th><th>바뀐 표현</th><th>횟수</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="note ok">문제 표현이 없습니다.</div>') +
+        ((r.warnings || []).length ? '<div class="note warn">' + r.warnings.map(esc).join("<br>") + '</div>' : '') +
+        '<h3 style="margin-top:16px">치환된 글</h3><div class="ch-body" id="f_fixed">' + esc(r.text) + '</div>';
+    } catch(e){
+      $("f_result").innerHTML = '<div class="note warn">' + esc(e.message) + '</div>';
+    }
+  }
+
+  /* ================= ⑤ 설정 ================= */
+  async function loadConfig(){
+    try {
+      const c = await api("/api/config");
+      config.brand = c.brand || {};
+      config.custom_banned = c.custom_banned || [];
+      config.providers = c.providers || {};
+      $("s_provider").value = c.provider || "none";
+      $("s_model").value = c.model || "";
+      $("s_key").value = "";
+      $("s_key_state").textContent = c.has_key ? "저장된 키 " + c.key_masked : "키 없음";
+      $("s_key_state").className = "badge " + (c.has_key ? "safe" : "");
+      $("s_brand_name").value = config.brand.name || "";
+      $("s_brand_contact").value = config.brand.contact || "";
+      $("s_brand_link").value = config.brand.link || "";
+      $("s_brand_shipping").value = config.brand.shipping || "";
+      $("s_banned").value = (config.custom_banned || []).join(", ");
+      updateAiFields();
+      if (!config.fees.length || !config.categories.length) await loadMeta();
+    } catch(e){ toast(e.message); }
+  }
+  function updateAiFields(){
+    const p = $("s_provider").value;
+    $("s_ai_fields").style.display = p === "none" ? "none" : "block";
+    const prov = config.providers[p];
+    if (prov){
+      $("s_model").placeholder = prov.default_model;
+      $("s_key").placeholder = prov.key_hint || "";
+      $("s_key_hint").innerHTML = '키 발급: <a href="' + esc(prov.key_url) + '" target="_blank" rel="noopener">' + esc(prov.label) + " API 키 페이지</a> · 키는 이 PC의 config.json에만 저장되고 화면에 다시 표시되지 않습니다.";
+      $("modelList").innerHTML = (prov.models || []).map(m => '<option value="' + esc(m) + '">').join("");
+    }
+  }
+  async function loadMeta(){
+    try {
+      const c = await api("/api/config");
+      config.fees = (await api("/api/presets")).fees || [];
+      config.categories = c.categories || [];
+      config.industries = c.industries || [];
+      fillFeeChips();
+      $("g_category").innerHTML = config.categories.map(x => '<option value="' + esc(x.id) + '">' + esc(x.emoji + " " + x.label) + '</option>').join("");
+      $("p_industry").innerHTML = config.industries.map(x => '<option value="' + esc(x.id) + '">' + esc(x.emoji + " " + x.label) + '</option>').join("");
+      applyBrandDefaults(c.brand || {});
+      fillExamples();
+    } catch(e){ /* 메타 로딩 실패는 화면 동작을 막지 않는다 */ }
+  }
+  async function fillExamples(){
+    try {
+      const r = await api("/api/examples");
+      const box = $("genExamples");
+      box.innerHTML = "";
+      (r.examples || []).forEach(ex => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "예시 · " + ex.title;
+        b.addEventListener("click", () => {
+          const p2 = ex.payload || {};
+          const map = {name:"g_name",origin:"g_origin",options:"g_options",price:"g_price",quantity:"g_quantity",features:"g_features",shipping:"g_shipping",keywords:"g_keywords",brand:"g_brand",pickup:"g_pickup",band_time:"g_band_time",link:"g_link",category:"g_category",custom_banned:"g_banned"};
+          Object.keys(map).forEach(k => { if (p2[k] != null && $(map[k])) $(map[k]).value = p2[k]; });
+          saveGenDraft();
+          toast("예시를 채웠습니다 — 바로 생성해 보세요");
+        });
+        box.appendChild(b);
+      });
+    } catch(e){}
+  }
+  function applyBrandDefaults(brand){
+    if (brand.name && !$("g_brand").value) $("g_brand").value = brand.name;
+    if (brand.shipping && !$("g_shipping").value) $("g_shipping").value = brand.shipping;
+    if (brand.link && !$("g_link").value) $("g_link").value = brand.link;
+    if (brand.contact && !$("p_contact").value) $("p_contact").value = brand.contact;
+  }
+  async function saveAI(){
+    const provider = $("s_provider").value;
+    const body = {provider: provider};
+    if (provider !== "none"){
+      body.model = $("s_model").value.trim() || null;
+      body.api_key = $("s_key").value;
+    }
+    try {
+      const r = await api("/api/config", body);
+      $("s_key").value = "";
+      $("s_key_state").textContent = r.has_key ? "저장된 키 " + r.key_masked : "키 없음";
+      $("s_key_state").className = "badge " + (r.has_key ? "safe" : "");
+      toast("저장했습니다");
+      refreshHealth();
+    } catch(e){ toast(e.message); }
+  }
+  async function saveBrand(){
+    const banned = $("s_banned").value.split(",").map(s => s.trim()).filter(Boolean);
+    try {
+      await api("/api/config", {brand: {
+        name: $("s_brand_name").value.trim(),
+        contact: $("s_brand_contact").value.trim(),
+        link: $("s_brand_link").value.trim(),
+        shipping: $("s_brand_shipping").value.trim()
+      }, custom_banned: banned});
+      config.custom_banned = banned;
+      toast("가게 정보를 저장했습니다");
+      applyBrandDefaults({name: $("s_brand_name").value.trim(), shipping: $("s_brand_shipping").value.trim(), link: $("s_brand_link").value.trim(), contact: $("s_brand_contact").value.trim()});
+    } catch(e){ toast(e.message); }
+  }
+  async function testAI(){
+    const provider = $("s_provider").value;
+    if (provider === "none"){ toast("AI 제공자를 먼저 선택해 주세요"); return; }
+    const btn = $("s_test");
+    btn.disabled = true; btn.innerHTML = '<span class="loading" style="border-color:#2f4cf6;border-right-color:transparent"></span>확인 중';
+    try {
+      const body = {provider: provider, api_key: $("s_key").value || null, model: $("s_model").value.trim() || null};
+      const r = await api("/api/ai/test", body);
+      $("s_test_out").innerHTML = r.ok
+        ? '<div class="note ok">연결 성공 · ' + esc(r.model) + ' · ' + r.latency_ms + 'ms</div>'
+        : '<div class="note warn">연결 실패 · ' + esc(r.error) + '</div>';
+    } catch(e){
+      $("s_test_out").innerHTML = '<div class="note warn">연결 실패 · ' + esc(e.message) + '</div>';
+    } finally {
+      btn.disabled = false; btn.textContent = "연결 테스트";
+    }
+  }
+
+  /* ================= 상태 표시 ================= */
+  async function refreshHealth(){
+    try {
+      const h = await api("/api/health");
+      $("i_version").textContent = "v" + h.version;
+      $("i_python").textContent = h.python;
+      $("i_platform").textContent = h.platform;
+      $("i_ai").textContent = h.ai.active ? (h.ai.provider + " · " + (h.ai.model || "기본 모델")) : "템플릿 모드 (키 없음)";
+      const pill = $("aiPill");
+      pill.classList.toggle("template", !h.ai.active);
+      $("aiPillText").textContent = h.ai.active ? ("AI 연결 · " + (h.ai.provider === "openai" ? "OpenAI" : "Gemini")) : "템플릿 모드";
+    } catch(e){ $("aiPillText").textContent = "서버 연결 확인 필요"; }
+  }
+
+  /* ================= 이벤트 연결 ================= */
+  $("g_run").addEventListener("click", runGenerate);
+  $("g_reset").addEventListener("click", () => {
+    GEN_FIELDS.forEach(id => { if (id !== "g_category") $(id).value = ""; });
+    try { localStorage.removeItem("sellerai_draft"); } catch(e){}
+    applyBrandDefaults(config.brand || {});
+  });
+  $("g_export").addEventListener("click", async () => {
+    if (!lastGen){ toast("먼저 문구를 생성해 주세요"); return; }
+    try {
+      const r = await api("/api/export", {title: "판매글_" + ($("g_name").value || "상품"), blocks: lastGen.channels});
+      toast("저장: " + r.name);
+    } catch(e){ toast(e.message); }
+  });
+  $("p_run").addEventListener("click", runPromo);
+  $("p_export").addEventListener("click", async () => {
+    if (!lastPromo){ toast("먼저 문구를 생성해 주세요"); return; }
+    try {
+      const r = await api("/api/export", {title: "매장홍보_" + ($("p_shop").value || "가게"), blocks: lastPromo.blocks});
+      toast("저장: " + r.name);
+    } catch(e){ toast(e.message); }
+  });
+  $("f_run").addEventListener("click", runFilter);
+  $("f_copy").addEventListener("click", () => copy(lastFilterText, "치환 결과"));
+  $("s_provider").addEventListener("change", updateAiFields);
+  $("s_save").addEventListener("click", saveAI);
+  $("s_test").addEventListener("click", testAI);
+  $("s_save_brand").addEventListener("click", saveBrand);
+  $("s_clear_key").addEventListener("click", async () => {
+    try { await api("/api/config", {api_key: ""}); $("s_key_state").textContent = "키 없음"; $("s_key_state").className = "badge"; toast("키를 삭제했습니다"); refreshHealth(); }
+    catch(e){ toast(e.message); }
+  });
+  GEN_FIELDS.forEach(id => $(id).addEventListener("input", debounce(saveGenDraft, 600)));
+
+  /* ================= 시작 ================= */
+  bindCalc();
+  loadGenDraft();
+  loadMeta();
+  loadConfig().then(() => { if (!config.brand.name) {} });
+  refreshHealth();
+})();
+</script>
+</body>
+</html>

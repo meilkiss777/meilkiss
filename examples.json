@@ -1,0 +1,55 @@
+{
+  "examples": [
+    {
+      "title": "과일 (당근·스마트스토어·밴드 공통)",
+      "payload": {
+        "name": "[경기 여주] 완숙토마토 3kg 산지직송",
+        "origin": "경기 여주",
+        "options": "3kg / 5kg",
+        "price": "18600",
+        "quantity": "50박스",
+        "features": "완숙 상태로 수확해 바로 보냅니다\n당도 선별 후 개별 포장\n새벽 수확 후 당일 출고",
+        "shipping": "무료배송 (제주·도서산간 4,000원 별도)",
+        "keywords": "완숙토마토, 산지직송, 여주토마토",
+        "brand": "모아픽",
+        "pickup": "김포 물류센터 출고 / 택배 발송",
+        "band_time": "오늘 저녁 8시",
+        "link": "",
+        "category": "fruit",
+        "custom_banned": ""
+      }
+    },
+    {
+      "title": "생활잡화 (옵션 여러 개)",
+      "payload": {
+        "name": "국산 극세사 담요 2종 세트",
+        "origin": "국산",
+        "options": "차콜 1+1 / 아이보리 1+1",
+        "price": "19900",
+        "quantity": "30세트",
+        "features": "보들보들한 극세사 원단\n겨울철 실내용 150x200cm\n세탁기 사용 가능",
+        "shipping": "무료배송 (제주·도서산간 3,000원 별도)",
+        "keywords": "극세사담요, 겨울담요, 1+1",
+        "brand": "모아픽",
+        "pickup": "택배 발송",
+        "band_time": "내일 오전 11시",
+        "link": "",
+        "category": "living",
+        "custom_banned": ""
+      }
+    },
+    {
+      "title": "매장 홍보 (휴대폰 매장)",
+      "promo": {
+        "shop": "별빛모바일 ○○점",
+        "industry": "phone",
+        "strengths": "기기변경 상담을 30분 이상 꼼꼼히 해 드립니다\n보상판매 금액을 매장에서 바로 확인",
+        "location": "○○역 2번 출구 앞",
+        "hours": "평일 10:00~20:00, 일요일 휴무",
+        "parking": "건물 뒤편 2시간 무료",
+        "contact": "채널 메시지",
+        "ad_label": true
+      }
+    }
+  ]
+}
